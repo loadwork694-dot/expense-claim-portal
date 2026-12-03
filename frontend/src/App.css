@@ -232,6 +232,65 @@
   box-shadow: 0 0 0 3px rgb(91 82 229 / 14%);
 }
 
+.password-field {
+  position: relative;
+}
+
+.auth-form .password-field input {
+  padding-right: 50px;
+}
+
+.password-visibility-button {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  display: grid;
+  width: 40px;
+  height: 48px;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #68728c;
+  cursor: pointer;
+}
+
+.password-visibility-button:hover {
+  background: #eef0ff;
+  color: #4843c6;
+}
+
+.password-visibility-button:focus-visible {
+  outline: 2px solid #6b67e8;
+  outline-offset: -3px;
+}
+
+.password-visibility-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.auth-forgot-link {
+  align-self: flex-end;
+  margin: -4px 0 8px;
+  font-size: 12px;
+}
+
+.auth-forgot-link a {
+  color: #4843c6;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-forgot-link a:hover {
+  text-decoration: underline;
+}
+
 .auth-help,
 .auth-switch,
 .signed-in-copy {

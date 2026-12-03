@@ -6,9 +6,10 @@ const ClaimsPage = lazy(() => import('../components/ClaimsPage.jsx'))
 const DashboardPage = lazy(() => import('../components/DashboardPage.jsx'))
 const AdminPage = lazy(() => import('../components/AdminPage.jsx'))
 const ReportsPage = lazy(() => import('../components/ReportsPage.jsx'))
+const ProfilePage = lazy(() => import('../components/ProfilePage.jsx'))
 
 const pageByRole = {
-  Employee: { dashboard: 'Employee dashboard', submit: 'New claim', claims: 'My claims' },
+  Employee: { dashboard: 'Employee dashboard', submit: 'New claim', claims: 'My claims', profile: 'Payout details' },
   Manager: { dashboard: 'Manager dashboard', claims: 'All employee claims' },
   Accounts: { dashboard: 'Accounts dashboard', claims: 'Accounts queue', reports: 'Monthly reports' },
   Admin: { dashboard: 'Admin overview', admin: 'Manage portal', reports: 'Monthly reports' }
@@ -106,6 +107,7 @@ function Portal({ session, onLogout, onUserUpdate }) {
           {currentPage === 'reports' && (
             <ReportsPage token={token} refreshVersion={refreshVersion} onNotice={setNotice} />
           )}
+          {currentPage === 'profile' && <ProfilePage token={token} />}
         </Suspense>
       </section>
     </main>

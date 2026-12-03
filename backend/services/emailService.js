@@ -13,13 +13,13 @@ function statusDetails(status) {
     Approved: 'Your claim has been approved.',
     'Manager Approved': 'The Manager has approved your claim. It is now waiting for Accounts review.',
     'Accounts Approved': 'Accounts has approved your claim. It is now waiting for payment.',
-    Paid: 'Payment for your claim has been completed.',
+    Paid: 'Accounts has recorded your claim as paid.',
     Rejected: 'Your claim was rejected. Please review the reason below.'
   };
   return details[status] || `The status of your claim changed to ${status}.`;
 }
 
-async function sendViaBrevo({ to, toName, subject, textContent, htmlContent }) {
+async function sendViaBrevo({ to, toName, subject, textContent, htmlContent, attachments }) {
   const { BREVO_API_KEY, MAIL_FROM, MAIL_FROM_NAME } = process.env;
 
   if (!BREVO_API_KEY) {
@@ -45,7 +45,8 @@ async function sendViaBrevo({ to, toName, subject, textContent, htmlContent }) {
     ],
     subject,
     textContent,
-    ...(htmlContent ? { htmlContent } : {})
+    ...(htmlContent ? { htmlContent } : {}),
+    ...(attachments?.length ? { attachment: attachments } : {})
   };
 
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -66,7 +67,7 @@ async function sendViaBrevo({ to, toName, subject, textContent, htmlContent }) {
   return response.json();
 }
 
-exports.sendStatusChangeEmail = async (claim, action, comment) => {
+exports.sendStatusChangeEmail = async (claim, action, comment, attachments = []) => {
   const rawEmployeeName = claim?.employee?.name || 'Employee';
   const rawCategoryName = claim?.category?.name || claim?.categoryName || 'Expense';
   const rawStatus = claim?.status || action || 'Updated';
@@ -83,6 +84,7 @@ exports.sendStatusChangeEmail = async (claim, action, comment) => {
     `Your expense claim for ${rawCategoryName} (Rs ${amount}) is now ${rawStatus}.`,
     statusDetails(rawStatus),
     comment ? `Comment: ${comment}` : '',
+    attachments.length ? 'A reimbursement invoice is attached.' : '',
     '',
     'Expense Claim Portal'
   ].filter(Boolean).join('\n');
@@ -103,6 +105,7 @@ exports.sendStatusChangeEmail = async (claim, action, comment) => {
             <div style="margin-top:6px;color:#b8cbc1">Amount: <strong style="color:#eff8f3">Rs ${amount}</strong></div>
             ${commentText ? `<div style="margin-top:14px;border-top:1px solid #315343;padding-top:14px;color:#b8cbc1">Comment / reason:<br><strong style="color:#eff8f3">${commentText}</strong></div>` : ''}
           </div>
+          ${attachments.length ? '<p style="margin:18px 0 0;color:#b8cbc1">Your reimbursement invoice is attached as a PDF.</p>' : ''}
         </div>
       </div>
     </div>
@@ -113,7 +116,8 @@ exports.sendStatusChangeEmail = async (claim, action, comment) => {
     toName: claim?.employee?.name,
     subject: `Expense claim update: ${rawStatus}`,
     textContent,
-    htmlContent
+    htmlContent,
+    attachments
   });
 };
 
@@ -133,5 +137,37 @@ exports.sendSignupDecisionEmail = async (user, approved, role) => {
     toName: user?.name,
     subject: `Expense Claim Portal signup ${outcome}`,
     textContent
+  });
+};
+
+exports.sendPasswordResetEmail = async (user, token) => {
+  const frontendUrl = process.env.FRONTEND_URL || process.env.CORS_ORIGIN?.split(',')[0];
+  if (!frontendUrl) {
+    throw new Error('FRONTEND_URL must be configured to send password reset links.');
+  }
+  const resetUrl = new URL('/reset-password', frontendUrl);
+  resetUrl.searchParams.set('token', token);
+
+  await sendViaBrevo({
+    to: user.email,
+    toName: user.name,
+    subject: 'Reset your Expense Claim Portal password',
+    textContent: [
+      `Hello ${user.name},`,
+      '',
+      'Use the link below to set a new password. This link expires in 30 minutes and can only be used once.',
+      resetUrl.toString(),
+      '',
+      'If you did not request this, you can ignore this email.'
+    ].join('\n'),
+    htmlContent: `
+      <div style="font-family:Arial,sans-serif;color:#202b49;max-width:560px;margin:0 auto;padding:32px">
+        <h1 style="font-size:22px">Reset your password</h1>
+        <p>Hello ${escapeHtml(user.name)},</p>
+        <p>This link expires in 30 minutes and can only be used once.</p>
+        <p><a href="${escapeHtml(resetUrl.toString())}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#5652dc;color:#fff;text-decoration:none">Choose a new password</a></p>
+        <p>If you did not request this, you can ignore this email.</p>
+      </div>
+    `
   });
 };

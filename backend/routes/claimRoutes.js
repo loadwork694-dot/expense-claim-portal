@@ -4,9 +4,13 @@ const mongoose = require('mongoose');
 const { z } = require('zod');
 const Category = require('../models/Category');
 const Claim = require('../models/Claim');
+const User = require('../models/User');
 const { protect, authorize } = require('../middleware/authMiddleware');
 const { uploadReceipt } = require('../services/cloudinaryService');
+const { extractReceiptTotal, ReceiptOcrError } = require('../services/receiptOcrService');
 const { sendStatusChangeEmail } = require('../services/emailService');
+const { createInvoiceAttachment } = require('../services/invoiceService');
+const { decryptBankDetails } = require('../services/bankDetailsService');
 const { canReviewClaim, getNextStatus } = require('../domain/claimWorkflow');
 const { createReceiptFingerprint, readReceiptHash } = require('../domain/receiptFingerprint');
 const {
@@ -34,6 +38,7 @@ const submitSchema = z.object({
   note: z.string().trim().max(500).optional().default(''),
   receiptUrl: z.string().url(),
   receiptPublicId: z.string().min(1),
+  receiptTotal: z.coerce.number().positive(),
   receiptFingerprint: z.string().min(1)
 });
 
@@ -69,17 +74,23 @@ router.post('/receipt', authorize('Employee'), upload.single('receipt'), async (
   }
 
   try {
+    const receiptTotal = await extractReceiptTotal(req.file);
     const receipt = await uploadReceipt(req.file, req.user.id);
     return res.status(201).json({
       ...receipt,
+      receiptTotal,
       receiptFingerprint: createReceiptFingerprint(
         req.file.buffer,
         req.user.id,
         receipt.publicId,
+        receiptTotal,
         process.env.JWT_SECRET
       )
     });
   } catch (error) {
+    if (error instanceof ReceiptOcrError) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
     console.error('Receipt upload failed:', error);
     return res.status(503).json({ message: error.message || 'Receipt storage is unavailable.' });
   }
@@ -106,10 +117,14 @@ router.post('/', authorize('Employee'), async (req, res) => {
       data.receiptFingerprint,
       req.user.id,
       data.receiptPublicId,
+      data.receiptTotal,
       process.env.JWT_SECRET
     );
     if (!receiptHash) {
       return res.status(400).json({ message: 'Upload a valid receipt before submitting the claim.' });
+    }
+    if (Math.round(data.amount * 100) !== Math.round(data.receiptTotal * 100)) {
+      return res.status(400).json({ message: 'Claim amount must match the total read from the receipt.' });
     }
 
     const claim = await Claim.create({
@@ -135,7 +150,8 @@ router.post('/', authorize('Employee'), async (req, res) => {
     const populated = await populateClaim(Claim.findById(claim._id));
     let notification = { sent: true };
     try {
-      await sendStatusChangeEmail(populated, 'Submitted', 'Claim submitted');
+      const invoice = await createInvoiceAttachment(populated);
+      await sendStatusChangeEmail(populated, 'Submitted', 'Claim submitted', [invoice]);
     } catch (error) {
       notification = {
         sent: false,
@@ -181,6 +197,54 @@ router.get('/:id', authorize('Employee', 'Manager', 'Accounts', 'Admin'), async 
   } catch (error) {
     console.error('Claim detail failed:', error);
     return res.status(500).json({ message: 'Unable to load the claim.' });
+  }
+});
+
+router.get('/:id/payment-details', authorize('Accounts'), async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid claim ID.' });
+  }
+  try {
+    const claim = await Claim.findById(req.params.id);
+    if (!claim) {
+      return res.status(404).json({ message: 'Claim not found.' });
+    }
+    if (claim.status !== 'Accounts Approved') {
+      return res.status(409).json({ message: 'Payment details are available after Accounts approval.' });
+    }
+    if (!canReviewClaim({
+      role: req.user.role,
+      actorId: req.user.id,
+      employeeId: claim.employee.toString()
+    })) {
+      return res.status(403).json({ message: 'You cannot view payout details for this claim.' });
+    }
+
+    const sender = {
+      name: process.env.PAYOUT_SENDER_NAME,
+      bankName: process.env.PAYOUT_SENDER_BANK,
+      accountNumber: process.env.PAYOUT_SENDER_ACCOUNT_NUMBER || '',
+      iban: process.env.PAYOUT_SENDER_IBAN || ''
+    };
+    if (!sender.name || !sender.bankName || (!sender.accountNumber && !sender.iban)) {
+      return res.status(503).json({ message: 'Company payout details are not configured on the server.' });
+    }
+
+    const employee = await User.findById(claim.employee).select('+bankDetailsEncrypted');
+    if (!employee?.bankDetailsEncrypted) {
+      return res.status(409).json({ message: 'The employee must add payout details before payment can be recorded.' });
+    }
+    const receiver = decryptBankDetails(employee.bankDetailsEncrypted);
+    return res.json({
+      mockOnly: true,
+      currency: process.env.PAYOUT_CURRENCY || 'PKR',
+      amount: claim.amount,
+      sender,
+      receiver
+    });
+  } catch (error) {
+    console.error('Payout details load failed:', error);
+    return res.status(503).json({ message: error.message || 'Unable to load payout details.' });
   }
 });
 
@@ -245,7 +309,10 @@ router.post('/:id/transition', authorize('Manager', 'Accounts'), async (req, res
     const populated = await populateClaim(Claim.findById(updated._id));
     let notification = { sent: true };
     try {
-      await sendStatusChangeEmail(populated, nextStatus, comment);
+      const attachments = nextStatus === 'Paid'
+        ? [await createInvoiceAttachment(populated)]
+        : [];
+      await sendStatusChangeEmail(populated, nextStatus, comment, attachments);
     } catch (error) {
       notification = {
         sent: false,

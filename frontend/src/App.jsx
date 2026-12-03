@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react'
 import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
+import ForgotPassword from './pages/ForgotPassword.jsx'
+import ResetPassword from './pages/ResetPassword.jsx'
 import Portal from './pages/Portal.jsx'
 import './App.css'
 
@@ -36,13 +38,17 @@ function App() {
     window.history.replaceState(null, '', '/login')
   }
 
+  if (window.location.pathname === '/forgot-password') return <ForgotPassword />
+  if (window.location.pathname === '/reset-password') return <ResetPassword />
+
   if (session) {
     return <Portal session={session} onLogout={handleLogout} onUserUpdate={handleUserUpdate} />
   }
 
-  return window.location.pathname === '/signup'
-    ? <Signup onAuthenticated={handleAuthenticated} />
-    : <Login onAuthenticated={handleAuthenticated} />
+  if (window.location.pathname === '/signup') {
+    return <Signup onAuthenticated={handleAuthenticated} />
+  }
+  return <Login onAuthenticated={handleAuthenticated} />
 }
 
 export default App

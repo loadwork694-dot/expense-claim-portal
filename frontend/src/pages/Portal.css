@@ -1474,3 +1474,135 @@
   }
 
 }
+
+.receipt-total {
+  margin: 0;
+  border: 1px solid #dfe1ff;
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: #f3f4ff;
+  color: #3843a0;
+  font-size: 13px;
+}
+
+.payout-security-note {
+  margin: 0;
+  color: #68728c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.payment-dialog-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 20px;
+  background: rgb(20 27 52 / 54%);
+}
+
+.payment-dialog {
+  width: min(100%, 720px);
+  max-height: min(90vh, 760px);
+  overflow: auto;
+  border: 1px solid #e1e5f1;
+  border-radius: 18px;
+  padding: 24px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgb(18 27 62 / 28%);
+}
+
+.payment-dialog-heading,
+.payment-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.payment-dialog-heading h2 {
+  margin: 4px 0 0;
+  color: #202b49;
+}
+
+.payment-dialog-warning {
+  margin: 18px 0;
+  border: 1px solid #efd99f;
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: #fff8e9;
+  color: #79550e;
+  font-size: 13px;
+}
+
+.payment-dialog-amount {
+  margin: 0 0 16px;
+  color: #35415f;
+  font-size: 15px;
+}
+
+.payout-parties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.payout-party {
+  min-width: 0;
+  border: 1px solid #e4e8f2;
+  border-radius: 12px;
+  padding: 15px;
+  background: #f8f9fd;
+}
+
+.payout-party h3 {
+  margin: 0 0 12px;
+  color: #35415f;
+  font-size: 14px;
+}
+
+.payout-party dl {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+
+.payout-party dl div {
+  display: grid;
+  gap: 3px;
+}
+
+.payout-party dt {
+  color: #76809a;
+  font-size: 11px;
+}
+
+.payout-party dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: #202b49;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.payment-dialog-actions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+@media (max-width: 640px) {
+  .payment-dialog {
+    padding: 18px;
+  }
+
+  .payout-parties {
+    grid-template-columns: 1fr;
+  }
+
+  .payment-dialog-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+}

@@ -22,13 +22,18 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
   const [note, setNote] = useState('')
   const [receipt, setReceipt] = useState(null)
   const [receiptPreview, setReceiptPreview] = useState('')
+  const [uploadedReceipt, setUploadedReceipt] = useState(null)
+  const [uploadingReceipt, setUploadingReceipt] = useState(false)
   const [error, setError] = useState('')
   const [loadedRefreshVersion, setLoadedRefreshVersion] = useState(-1)
   const [submitting, setSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const feedbackRef = useRef(null)
+  const receiptRequestRef = useRef(0)
   const [rejectingClaim, setRejectingClaim] = useState('')
   const [rejectReason, setRejectReason] = useState('')
+  const [paymentModal, setPaymentModal] = useState(null)
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false)
   const loading = mode === 'claims' && loadedRefreshVersion !== refreshVersion
 
   useEffect(() => () => {
@@ -80,13 +85,22 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
     () => categories.find((item) => item._id === category),
     [categories, category]
   )
+  const amountMatchesReceipt = Boolean(
+    uploadedReceipt
+    && Number(amount) > 0
+    && Math.round(Number(amount) * 100) === Math.round(uploadedReceipt.receiptTotal * 100)
+  )
 
   const handleReceiptChange = async (event) => {
+    const requestId = ++receiptRequestRef.current
     const file = event.target.files?.[0]
     setReceipt(null)
     setReceiptPreview(null)
+    setUploadedReceipt(null)
     setError('')
     setStatusMessage('')
+    setUploadingReceipt(false)
+    onNotice('')
     if (!file) return
 
     try {
@@ -114,9 +128,25 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
       if (prepared.type.startsWith('image/')) {
         setReceiptPreview({ file: prepared, url: URL.createObjectURL(prepared) })
       }
+
+      setUploadingReceipt(true)
+      const formData = new FormData()
+      formData.append('receipt', prepared)
+      const uploaded = await apiRequest('/claims/receipt', {
+        token,
+        method: 'POST',
+        body: formData
+      })
+      if (requestId === receiptRequestRef.current) setUploadedReceipt(uploaded)
     } catch (requestError) {
-      setError(requestError.message || 'Unable to prepare this receipt.')
-      event.target.value = ''
+      if (requestId === receiptRequestRef.current) {
+        setReceipt(null)
+        setReceiptPreview(null)
+        setError(requestError.message || 'Unable to prepare this receipt.')
+        event.target.value = ''
+      }
+    } finally {
+      if (requestId === receiptRequestRef.current) setUploadingReceipt(false)
     }
   }
 
@@ -128,13 +158,10 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
     onNotice('')
     try {
       if (!receipt) throw new Error('Upload a receipt image or PDF.')
-      const formData = new FormData()
-      formData.append('receipt', receipt)
-      const uploaded = await apiRequest('/claims/receipt', {
-        token,
-        method: 'POST',
-        body: formData
-      })
+      if (uploadingReceipt || !uploadedReceipt) throw new Error('Wait for receipt verification to finish.')
+      if (Math.round(Number(amount) * 100) !== Math.round(uploadedReceipt.receiptTotal * 100)) {
+        throw new Error('Claim amount must match the total read from the receipt.')
+      }
       const result = await apiRequest('/claims', {
         token,
         method: 'POST',
@@ -143,9 +170,10 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
           amount: Number(amount),
           date,
           note,
-          receiptUrl: uploaded.url,
-          receiptPublicId: uploaded.publicId,
-          receiptFingerprint: uploaded.receiptFingerprint
+          receiptUrl: uploadedReceipt.url,
+          receiptPublicId: uploadedReceipt.publicId,
+          receiptTotal: uploadedReceipt.receiptTotal,
+          receiptFingerprint: uploadedReceipt.receiptFingerprint
         }
       })
       setAmount('')
@@ -153,11 +181,12 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
       setNote('')
       setReceipt(null)
       setReceiptPreview(null)
+      setUploadedReceipt(null)
       const fileInput = document.getElementById('claim-receipt')
       if (fileInput) fileInput.value = ''
       setStatusMessage(result.notification?.sent === false
         ? `Claim submitted, but the email alert was not sent: ${result.notification.message}`
-        : 'Your claim has been submitted successfully. A status email was sent to you.')
+        : 'Your claim has been submitted successfully. A PDF invoice was emailed to you.')
       onRefresh()
     } catch (requestError) {
       setStatusMessage('')
@@ -181,9 +210,33 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
       } else {
         onNotice(`Claim status updated to ${result.claim.status}.`)
       }
+      if (result.claim.status === 'Accounts Approved') {
+        await openPaymentDetails(result.claim)
+      } else if (result.claim.status === 'Paid') {
+        setPaymentModal(null)
+      }
       onRefresh()
     } catch (requestError) {
       setError(requestError.message)
+    }
+  }
+
+  const openPaymentDetails = async (claim) => {
+    try {
+      const details = await apiRequest(`/claims/${claim._id}/payment-details`, { token })
+      setPaymentModal({ claim, details })
+    } catch (requestError) {
+      onNotice(`Claim approved, but payout details could not be loaded: ${requestError.message}`)
+    }
+  }
+
+  const recordManualPayment = async () => {
+    if (!paymentModal) return
+    setPaymentSubmitting(true)
+    try {
+      await transitionClaim(paymentModal.claim._id, 'paid')
+    } finally {
+      setPaymentSubmitting(false)
     }
   }
 
@@ -194,7 +247,7 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
           <div>
             <p className="eyebrow">EMPLOYEE CLAIM</p>
             <h2>Submit an expense</h2>
-            <p>Photograph your receipt and keep a clear record of the expense.</p>
+            <p>Upload a clear receipt image or PDF. The receipt total is verified before submission.</p>
           </div>
         </div>
         {(error || statusMessage) && (
@@ -234,6 +287,16 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
               required
             />
           </label>
+          {uploadedReceipt && (
+            <p className="full-field receipt-total" role="status">
+              Receipt total: <strong>Rs {Number(uploadedReceipt.receiptTotal).toFixed(2)}</strong>
+            </p>
+          )}
+          {uploadedReceipt && amount && !amountMatchesReceipt && (
+            <p className="limit-warning full-field">
+              The entered amount must match the receipt total before the claim can be submitted.
+            </p>
+          )}
           {selectedCategory && Number(amount) > selectedCategory.limitPerClaim && (
             <p className="limit-warning">
               This is above the {selectedCategory.name} limit of Rs {selectedCategory.limitPerClaim.toLocaleString()}.
@@ -268,6 +331,7 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
           {receipt && (
             <div className="receipt-tools full-field">
               <span>{receipt.name} · {(receipt.size / 1024).toFixed(0)} KB</span>
+              {uploadingReceipt && <span>Reading and verifying receipt total…</span>}
               {receiptPreview?.file === receipt && (
                 <img className="receipt-preview" src={receiptPreview.url} alt="Selected receipt preview" />
               )}
@@ -276,7 +340,7 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
           <button
             type="submit"
             className="primary-button full-field"
-            disabled={submitting || !categories.length}
+            disabled={submitting || uploadingReceipt || !uploadedReceipt || !amountMatchesReceipt || !categories.length}
           >
             {submitting ? 'Submitting claim…' : 'Submit claim'}
           </button>
@@ -317,11 +381,66 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
               }}
               onCancelReject={() => setRejectingClaim('')}
               onTransition={transitionClaim}
+              onOpenPayment={openPaymentDetails}
             />
           ))}
         </div>
       )}
+      {paymentModal && (
+        <PaymentDetailsDialog
+          payment={paymentModal.details}
+          submitting={paymentSubmitting}
+          onClose={() => setPaymentModal(null)}
+          onPaid={recordManualPayment}
+        />
+      )}
     </section>
+  )
+}
+
+function PaymentDetailsDialog({ payment, submitting, onClose, onPaid }) {
+  const renderDetails = (title, details) => (
+    <div className="payout-party">
+      <h3>{title}</h3>
+      <dl>
+        <div><dt>Name</dt><dd>{details.name || details.accountTitle}</dd></div>
+        <div><dt>Bank</dt><dd>{details.bankName}</dd></div>
+        {details.accountNumber && <div><dt>Account number</dt><dd>{details.accountNumber}</dd></div>}
+        {details.iban && <div><dt>IBAN</dt><dd>{details.iban}</dd></div>}
+      </dl>
+    </div>
+  )
+
+  return (
+    <div className="payment-dialog-backdrop" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose()
+    }}>
+      <section className="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-dialog-title">
+        <div className="payment-dialog-heading">
+          <div>
+            <p className="eyebrow">MANUAL PAYOUT</p>
+            <h2 id="payment-dialog-title">Payment details</h2>
+          </div>
+          <button type="button" className="quiet-button" onClick={onClose} aria-label="Close payment details">Close</button>
+        </div>
+        <p className="payment-dialog-warning">
+          Manual/mock workflow only. No bank transfer or PayFast payment is initiated by this portal.
+        </p>
+        <p className="payment-dialog-amount">
+          Amount to reimburse: <strong>{payment.currency} {Number(payment.amount).toLocaleString()}</strong>
+        </p>
+        <div className="payout-parties">
+          {renderDetails('Sender', payment.sender)}
+          {renderDetails('Employee receiver', payment.receiver)}
+        </div>
+        <div className="payment-dialog-actions">
+          <button type="button" className="quiet-button" onClick={onClose}>Close</button>
+          <button type="button" className="primary-button" onClick={onPaid} disabled={submitting}>
+            {submitting ? 'Recording…' : 'Record as paid'}
+          </button>
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -333,7 +452,8 @@ function ClaimCard({
   onRejectReasonChange,
   onStartReject,
   onCancelReject,
-  onTransition
+  onTransition,
+  onOpenPayment
 }) {
   const employee = claim.employee || {}
   const category = claim.category || {}
@@ -366,8 +486,8 @@ function ClaimCard({
       {(canManagerReview || canAccountsReview || canMarkPaid) && (
         <div className="claim-actions">
           {canMarkPaid ? (
-            <button type="button" className="primary-button" onClick={() => onTransition(claim._id, 'paid')}>
-              Mark as paid
+            <button type="button" className="primary-button" onClick={() => onOpenPayment(claim)}>
+              View payout details
             </button>
           ) : (
             <>

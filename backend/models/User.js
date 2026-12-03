@@ -32,6 +32,9 @@ const userSchema = new mongoose.Schema({
     trim: true,
     default: 'General'
   },
+  passwordResetTokenHash: { type: String, select: false },
+  passwordResetExpires: { type: Date, select: false },
+  bankDetailsEncrypted: { type: String, select: false },
   isActive: { type: Boolean, default: true }
 }, { timestamps: true });
 
