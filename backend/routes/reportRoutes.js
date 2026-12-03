@@ -66,7 +66,7 @@ router.get('/monthly.xlsx', async (req, res) => {
     details.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12382D' } };
     report.claims.forEach((claim) => {
       details.addRow({
-        date: new Date(claim.date).toLocaleDateString(),
+        date: new Date(claim.date).toLocaleDateString(undefined, { timeZone: 'UTC' }),
         employee: claim.employee?.name || '',
         email: claim.employee?.email || '',
         department: claim.department || claim.employee?.department || 'General',

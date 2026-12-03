@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { apiRequest } from '../api.js'
+import { formatClaimDate } from '../dateUtils.js'
 
 const terminalStatuses = new Set(['Paid', 'Rejected'])
 
@@ -123,7 +124,7 @@ function ClaimPreview({ claims, emptyMessage }) {
             <strong>{getClaimLabel(claim)}</strong>
             <span>
               {claim.employee?.name ? `${claim.employee.name} · ` : ''}
-              {new Date(claim.date).toLocaleDateString()}
+              {formatClaimDate(claim.date)}
             </span>
           </div>
           <span className={`status-pill status-${claim.status.toLowerCase().replaceAll(' ', '-')}`}>

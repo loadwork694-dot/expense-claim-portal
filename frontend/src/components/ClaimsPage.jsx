@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import imageCompression from 'browser-image-compression'
 import { apiRequest } from '../api.js'
+import { formatClaimDate } from '../dateUtils.js'
 
 const maxReceiptSize = 5 * 1024 * 1024
 const allowedReceiptTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
@@ -348,7 +349,7 @@ function ClaimCard({
             {claim.status}
           </span>
           <h3>{category.name || claim.categoryName || 'Expense'} · Rs {Number(claim.amount).toLocaleString()}</h3>
-          <p>{new Date(claim.date).toLocaleDateString()} · {employee.name || 'Employee'} · {employee.department || claim.department}</p>
+          <p>{formatClaimDate(claim.date)} · {employee.name || 'Employee'} · {employee.department || claim.department}</p>
         </div>
         {claim.receiptUrl && (
           <a className="receipt-link" href={claim.receiptUrl} target="_blank" rel="noreferrer">
