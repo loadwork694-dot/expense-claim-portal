@@ -221,14 +221,14 @@ router.get('/:id/payment-details', authorize('Accounts'), async (req, res) => {
     }
 
     const sender = {
-      name: process.env.PAYOUT_SENDER_NAME,
-      bankName: process.env.PAYOUT_SENDER_BANK,
+      name: process.env.PAYOUT_SENDER_NAME || '',
+      bankName: process.env.PAYOUT_SENDER_BANK || '',
       accountNumber: process.env.PAYOUT_SENDER_ACCOUNT_NUMBER || '',
       iban: process.env.PAYOUT_SENDER_IBAN || ''
     };
-    if (!sender.name || !sender.bankName || (!sender.accountNumber && !sender.iban)) {
-      return res.status(503).json({ message: 'Company payout details are not configured on the server.' });
-    }
+    const senderConfigured = Boolean(
+      sender.name && sender.bankName && (sender.accountNumber || sender.iban)
+    );
 
     const employee = await User.findById(claim.employee).select('+bankDetailsEncrypted');
     if (!employee?.bankDetailsEncrypted) {
@@ -239,6 +239,7 @@ router.get('/:id/payment-details', authorize('Accounts'), async (req, res) => {
       mockOnly: true,
       currency: process.env.PAYOUT_CURRENCY || 'PKR',
       amount: claim.amount,
+      senderConfigured,
       sender,
       receiver
     });

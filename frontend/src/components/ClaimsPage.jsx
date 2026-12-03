@@ -403,8 +403,8 @@ function PaymentDetailsDialog({ payment, submitting, onClose, onPaid }) {
     <div className="payout-party">
       <h3>{title}</h3>
       <dl>
-        <div><dt>Name</dt><dd>{details.name || details.accountTitle}</dd></div>
-        <div><dt>Bank</dt><dd>{details.bankName}</dd></div>
+        <div><dt>Name</dt><dd>{details.name || details.accountTitle || 'Not configured'}</dd></div>
+        <div><dt>Bank</dt><dd>{details.bankName || 'Not configured'}</dd></div>
         {details.accountNumber && <div><dt>Account number</dt><dd>{details.accountNumber}</dd></div>}
         {details.iban && <div><dt>IBAN</dt><dd>{details.iban}</dd></div>}
       </dl>
@@ -424,8 +424,13 @@ function PaymentDetailsDialog({ payment, submitting, onClose, onPaid }) {
           <button type="button" className="quiet-button" onClick={onClose} aria-label="Close payment details">Close</button>
         </div>
         <p className="payment-dialog-warning">
-          Manual/mock workflow only. No bank transfer or PayFast payment is initiated by this portal.
+          Manual payout record only. This portal does not initiate a bank transfer or PayFast payment.
         </p>
+        {!payment.senderConfigured && (
+          <p className="payment-dialog-warning">
+            Company sender details are not configured here. You can still record a payment handled outside the portal.
+          </p>
+        )}
         <p className="payment-dialog-amount">
           Amount to reimburse: <strong>{payment.currency} {Number(payment.amount).toLocaleString()}</strong>
         </p>
