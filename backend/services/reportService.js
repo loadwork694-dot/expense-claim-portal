@@ -42,7 +42,7 @@ exports.buildMonthlyReport = async (month) => {
     }
     const employeeId = claim.employee._id.toString();
     const department = claim.department || claim.employee.department || 'General';
-    addSummaryRow(byCategory, claim.category.name, claim);
+    addSummaryRow(byCategory, claim.category?.name || claim.categoryName || 'Deleted category', claim);
     addSummaryRow(byEmployee, employeeId, claim, {
       employeeId,
       name: claim.employee.name,

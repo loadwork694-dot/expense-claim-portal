@@ -187,3 +187,67 @@
   }
 
 }
+
+.auth-page {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(91 82 229 / 16%), transparent 34rem),
+    radial-gradient(ellipse at 95% 100%, rgb(42 156 247 / 11%), transparent 30rem),
+    #f3f5fc;
+}
+
+.auth-card {
+  width: min(100%, 520px);
+  border: 1px solid #e1e5f1;
+  border-radius: 23px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 24px 70px rgb(34 47 93 / 12%);
+  color: #202b49;
+}
+
+.portal-title,
+.auth-switch a {
+  color: #4645bd;
+}
+
+.card-divider {
+  background: #e5e8f2;
+}
+
+.auth-card h2,
+.auth-form label {
+  color: #35415f;
+}
+
+.auth-form input,
+.auth-form select {
+  border-color: #d9deeb;
+  border-radius: 11px;
+  background: #fbfcff;
+  color: #1e2944;
+}
+
+.auth-form input:focus,
+.auth-form select:focus {
+  border-color: #6b67e8;
+  box-shadow: 0 0 0 3px rgb(91 82 229 / 14%);
+}
+
+.auth-help,
+.auth-switch,
+.signed-in-copy {
+  color: #68728c;
+}
+
+.auth-button {
+  background: linear-gradient(110deg, #5652dc, #477bea);
+  color: #fff;
+}
+
+.auth-button:hover:not(:disabled) {
+  background: linear-gradient(110deg, #4945cd, #386be0);
+}
+
+.auth-button:focus-visible,
+.auth-switch a:focus-visible {
+  outline-color: #4b49cf;
+}

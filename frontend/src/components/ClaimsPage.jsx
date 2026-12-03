@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import imageCompression from 'browser-image-compression'
 import { apiRequest } from '../api.js'
 
@@ -24,6 +24,8 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
   const [error, setError] = useState('')
   const [loadedRefreshVersion, setLoadedRefreshVersion] = useState(-1)
   const [submitting, setSubmitting] = useState(false)
+  const [statusMessage, setStatusMessage] = useState('')
+  const feedbackRef = useRef(null)
   const [rejectingClaim, setRejectingClaim] = useState('')
   const [rejectReason, setRejectReason] = useState('')
   const loading = mode === 'claims' && loadedRefreshVersion !== refreshVersion
@@ -31,6 +33,12 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
   useEffect(() => () => {
     if (receiptPreview?.url) URL.revokeObjectURL(receiptPreview.url)
   }, [receiptPreview])
+
+  useEffect(() => {
+    if (error || statusMessage) {
+      feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [error, statusMessage])
 
   useEffect(() => {
     let active = true
@@ -77,6 +85,7 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
     setReceipt(null)
     setReceiptPreview(null)
     setError('')
+    setStatusMessage('')
     if (!file) return
 
     try {
@@ -114,6 +123,7 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
     event.preventDefault()
     setSubmitting(true)
     setError('')
+    setStatusMessage('')
     onNotice('')
     try {
       if (!receipt) throw new Error('Upload a receipt image or PDF.')
@@ -133,20 +143,23 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
           date,
           note,
           receiptUrl: uploaded.url,
-          receiptPublicId: uploaded.publicId
+          receiptPublicId: uploaded.publicId,
+          receiptFingerprint: uploaded.receiptFingerprint
         }
       })
       setAmount('')
       setDate(localDateValue())
       setNote('')
       setReceipt(null)
+      setReceiptPreview(null)
       const fileInput = document.getElementById('claim-receipt')
       if (fileInput) fileInput.value = ''
-      onNotice(result.notification?.sent === false
+      setStatusMessage(result.notification?.sent === false
         ? `Claim submitted, but the email alert was not sent: ${result.notification.message}`
-        : 'Claim submitted. A status email was sent to you.')
+        : 'Your claim has been submitted successfully. A status email was sent to you.')
       onRefresh()
     } catch (requestError) {
+      setStatusMessage('')
       setError(requestError.message || 'Unable to submit the claim.')
     } finally {
       setSubmitting(false)
@@ -183,7 +196,15 @@ function ClaimsPage({ token, user, mode, refreshVersion, onRefresh, onNotice }) 
             <p>Photograph your receipt and keep a clear record of the expense.</p>
           </div>
         </div>
-        {error && <p className="inline-error" role="alert">{error}</p>}
+        {(error || statusMessage) && (
+          <p
+            ref={feedbackRef}
+            className={error ? 'inline-error' : 'portal-notice'}
+            role={error ? 'alert' : 'status'}
+          >
+            {error || statusMessage}
+          </p>
+        )}
         {categoriesLoaded && !categories.length && !error && (
           <p className="dashboard-warning" role="status">
             No active expense categories are available. Ask an Admin to add or reactivate a category before submitting.
@@ -326,7 +347,7 @@ function ClaimCard({
           <span className={`status-pill status-${claim.status.toLowerCase().replaceAll(' ', '-')}`}>
             {claim.status}
           </span>
-          <h3>{category.name || 'Expense'} · Rs {Number(claim.amount).toLocaleString()}</h3>
+          <h3>{category.name || claim.categoryName || 'Expense'} · Rs {Number(claim.amount).toLocaleString()}</h3>
           <p>{new Date(claim.date).toLocaleDateString()} · {employee.name || 'Employee'} · {employee.department || claim.department}</p>
         </div>
         {claim.receiptUrl && (

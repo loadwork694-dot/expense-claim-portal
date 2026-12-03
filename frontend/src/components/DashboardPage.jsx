@@ -8,7 +8,7 @@ function formatAmount(value) {
 }
 
 function getClaimLabel(claim) {
-  return `${claim.category?.name || 'Expense'} · ${formatAmount(claim.amount)}`
+  return `${claim.category?.name || claim.categoryName || 'Expense'} · ${formatAmount(claim.amount)}`
 }
 
 function DashboardPage({ token, user, refreshVersion, onNavigate }) {

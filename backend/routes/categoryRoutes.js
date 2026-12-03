@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Category = require('../models/Category');
+const Claim = require('../models/Claim');
 const { protect, authorize } = require('../middleware/authMiddleware');
 const { z } = require('zod');
 
@@ -66,15 +67,22 @@ router.delete('/:id', authorize('Admin'), async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ message: 'Invalid category ID.' });
   }
-  const category = await Category.findByIdAndUpdate(
-    req.params.id,
-    { isActive: false },
-    { new: true }
-  );
-  if (!category) {
-    return res.status(404).json({ message: 'Category not found.' });
+  try {
+    const category = await Category.findById(req.params.id);
+    if (!category) {
+      return res.status(404).json({ message: 'Category not found.' });
+    }
+
+    await Claim.updateMany(
+      { category: category._id, categoryName: { $exists: false } },
+      { $set: { categoryName: category.name } }
+    );
+    await Category.findByIdAndDelete(category._id);
+    return res.json({ message: 'Category deleted.' });
+  } catch (error) {
+    console.error('Category deletion failed:', error);
+    return res.status(500).json({ message: 'Unable to delete the category.' });
   }
-  return res.json({ message: 'Category deactivated.' });
 });
 
 module.exports = router;

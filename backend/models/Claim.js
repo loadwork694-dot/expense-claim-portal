@@ -30,11 +30,13 @@ const claimSchema = new mongoose.Schema({
     ref: 'Category',
     required: true
   },
+  categoryName: { type: String, required: true, trim: true },
   amount: { type: Number, required: true, min: 0.01 },
   date: { type: Date, required: true },
   note: { type: String, trim: true, maxlength: 500, default: '' },
   receiptUrl: { type: String, required: true },
   receiptPublicId: { type: String, default: '' },
+  receiptHash: { type: String, required: true },
   limitExceeded: { type: Boolean, default: false },
   status: {
     type: String,
@@ -47,5 +49,12 @@ const claimSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 claimSchema.index({ date: -1, status: 1 });
+claimSchema.index(
+  { employee: 1, receiptHash: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { receiptHash: { $type: 'string' } }
+  }
+);
 
 module.exports = mongoose.model('Claim', claimSchema);

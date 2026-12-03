@@ -68,7 +68,7 @@ async function sendViaBrevo({ to, toName, subject, textContent, htmlContent }) {
 
 exports.sendStatusChangeEmail = async (claim, action, comment) => {
   const rawEmployeeName = claim?.employee?.name || 'Employee';
-  const rawCategoryName = claim?.category?.name || 'Expense';
+  const rawCategoryName = claim?.category?.name || claim?.categoryName || 'Expense';
   const rawStatus = claim?.status || action || 'Updated';
 
   const employeeName = escapeHtml(rawEmployeeName);

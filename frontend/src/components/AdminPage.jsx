@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiRequest } from '../api.js'
 
 const roles = ['Employee', 'Manager', 'Accounts', 'Admin']
@@ -10,6 +10,7 @@ function AdminPage({ token, refreshVersion, onNotice }) {
   const [saving, setSaving] = useState(false)
   const [passwordResets, setPasswordResets] = useState({})
   const [newCategory, setNewCategory] = useState({ name: '', limitPerClaim: '' })
+  const categoryBaseline = useRef(new Map())
   const activeManager = users.find((user) => user.role === 'Manager' && user.isActive)
 
   const loadAdminData = useCallback(async () => {
@@ -17,6 +18,10 @@ function AdminPage({ token, refreshVersion, onNotice }) {
       apiRequest('/admin/users', { token }),
       apiRequest('/categories', { token })
     ])
+    categoryBaseline.current = new Map(categoryRows.map((category) => [
+      category._id,
+      { name: category.name, limitPerClaim: category.limitPerClaim }
+    ]))
     setUsers(userRows)
     setCategories(categoryRows)
   }, [token])
@@ -28,6 +33,10 @@ function AdminPage({ token, refreshVersion, onNotice }) {
       apiRequest('/categories', { token })
     ]).then(([userRows, categoryRows]) => {
       if (active) {
+        categoryBaseline.current = new Map(categoryRows.map((category) => [
+          category._id,
+          { name: category.name, limitPerClaim: category.limitPerClaim }
+        ]))
         setUsers(userRows)
         setCategories(categoryRows)
       }
@@ -57,20 +66,26 @@ function AdminPage({ token, refreshVersion, onNotice }) {
     }
   }
 
-  const updateCategory = async (category) => {
+  const updateCategory = async (category, field) => {
+    const value = field === 'name' ? category.name : Number(category.limitPerClaim)
+    const baseline = categoryBaseline.current.get(category._id)
+    if (!baseline || baseline[field] === value) return
+
     setError('')
     try {
-      await apiRequest(`/categories/${category._id}`, {
+      const updated = await apiRequest(`/categories/${category._id}`, {
         token,
         method: 'PATCH',
-        body: {
-          name: category.name,
-          limitPerClaim: Number(category.limitPerClaim),
-          isActive: category.isActive
-        }
+        body: field === 'name'
+          ? { name: value }
+          : { limitPerClaim: value }
       })
-      await loadAdminData()
-      onNotice('Category updated.')
+      const currentBaseline = categoryBaseline.current.get(category._id) || baseline
+      categoryBaseline.current.set(category._id, { ...currentBaseline, [field]: updated[field] })
+      setCategories((current) => current.map((item) => (
+        item._id === category._id ? { ...item, [field]: updated[field] } : item
+      )))
+      onNotice(`${category.name} updated.`)
     } catch (requestError) {
       setError(requestError.message)
     }
@@ -79,9 +94,30 @@ function AdminPage({ token, refreshVersion, onNotice }) {
   const deactivateCategory = async (category) => {
     setError('')
     try {
-      await apiRequest(`/categories/${category._id}`, { token, method: 'DELETE' })
+      await apiRequest(`/categories/${category._id}`, {
+        token,
+        method: 'PATCH',
+        body: { isActive: false }
+      })
       await loadAdminData()
       onNotice(`${category.name} deactivated.`)
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  const deleteCategory = async (category) => {
+    const confirmed = window.confirm(
+      `Permanently delete "${category.name}"? Existing claims will keep their saved category name.`
+    )
+    if (!confirmed) return
+
+    setError('')
+    try {
+      await apiRequest(`/categories/${category._id}`, { token, method: 'DELETE' })
+      categoryBaseline.current.delete(category._id)
+      await loadAdminData()
+      onNotice(`${category.name} deleted.`)
     } catch (requestError) {
       setError(requestError.message)
     }
@@ -192,6 +228,7 @@ function AdminPage({ token, refreshVersion, onNotice }) {
       <div className="admin-grid">
         <section className="admin-section">
           <h3>Categories and claim limits</h3>
+          <p className="admin-help">Name and limit changes save automatically when you leave a field.</p>
           <form className="admin-form category-create-form" onSubmit={createCategory}>
             <label>
               Category name
@@ -224,6 +261,11 @@ function AdminPage({ token, refreshVersion, onNotice }) {
                   onChange={(event) => setCategories(categories.map((item) => (
                     item._id === category._id ? { ...item, name: event.target.value } : item
                   )))}
+                  onBlur={(event) => {
+                    if (!event.relatedTarget?.closest('.category-delete-button')) {
+                      updateCategory(category, 'name')
+                    }
+                  }}
                 />
                 <input
                   aria-label={`${category.name} limit`}
@@ -233,11 +275,22 @@ function AdminPage({ token, refreshVersion, onNotice }) {
                   onChange={(event) => setCategories(categories.map((item) => (
                     item._id === category._id ? { ...item, limitPerClaim: event.target.value } : item
                   )))}
+                  onBlur={(event) => {
+                    if (!event.relatedTarget?.closest('.category-delete-button')) {
+                      updateCategory(category, 'limitPerClaim')
+                    }
+                  }}
                 />
-                <button type="button" className="secondary-button" onClick={() => updateCategory(category)}>Save</button>
                 {category.isActive
                   ? <button type="button" className="quiet-button" onClick={() => deactivateCategory(category)}>Deactivate</button>
                   : <button type="button" className="quiet-button" onClick={() => reactivateCategory(category)}>Reactivate</button>}
+                <button
+                  type="button"
+                  className="danger-button category-delete-button"
+                  onClick={() => deleteCategory(category)}
+                >
+                  Delete
+                </button>
               </div>
             ))}
           </div>

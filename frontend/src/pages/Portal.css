@@ -926,3 +926,551 @@
     grid-template-columns: 1fr;
   }
 }
+
+.claim-form input,
+.claim-form select,
+.claim-form textarea,
+.admin-form input,
+.admin-form select,
+.category-row input,
+.user-row input,
+.user-row select,
+.reject-form textarea,
+.report-controls input {
+  border-color: #d4e2d9;
+  background: #f7faf8;
+  color: #20352c;
+}
+
+.claim-form input:focus,
+.claim-form select:focus,
+.claim-form textarea:focus,
+.admin-form input:focus,
+.admin-form select:focus,
+.report-controls input:focus {
+  border-color: #12966a;
+  box-shadow: 0 0 0 3px rgb(18 150 106 / 14%);
+}
+
+.category-row,
+.user-row,
+.role-request-row {
+  border-top-color: #e4ece7;
+}
+
+.user-row-identity {
+  color: #354b40;
+}
+
+.user-row-identity span {
+  color: #71847a;
+}
+
+.role-requests {
+  border-color: #ead9b5;
+  background: #fff9eb;
+}
+
+.role-requests h4 {
+  color: #765714;
+}
+
+.role-request-row {
+  border-top-color: #eee2c9;
+}
+
+.portal-shell {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(38 173 121 / 9%), transparent 34rem),
+    #f4f8f6;
+  color: #20352c;
+}
+
+.portal-brand h1,
+.eyebrow {
+  color: #087c58;
+}
+
+.portal-brand p,
+.account-summary,
+.section-heading p:not(.eyebrow),
+.claim-card-top p,
+.claim-note,
+.claim-history,
+.dashboard-stat span,
+.dashboard-section-heading p,
+.dashboard-empty,
+.admin-help,
+.summary-card span {
+  color: #667970;
+}
+
+.brand-mark {
+  border-color: #b6e4d1;
+  background: #e2f5eb;
+  color: #087c58;
+}
+
+.role-pill,
+.status-pill {
+  border-color: #b6e4d1;
+  background: #e8f7ef;
+  color: #087c58;
+}
+
+.portal-tabs {
+  border-bottom-color: #dce8e2;
+}
+
+.portal-tab {
+  color: #65766e;
+}
+
+.portal-tab:hover,
+.portal-tab.active {
+  border-bottom-color: #09966a;
+  color: #14583f;
+}
+
+.portal-panel {
+  border-color: #e1ebe5;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 16px 42px rgb(34 66 50 / 7%);
+}
+
+.section-heading h2,
+.claim-card h3,
+.admin-section h3,
+.chart-panel h3,
+.dashboard-section-heading h3,
+.dashboard-stat strong,
+.summary-card strong,
+.claim-history .history-action {
+  color: #20352c;
+}
+
+.claim-card,
+.admin-section,
+.chart-panel,
+.dashboard-stat,
+.dashboard-section,
+.summary-card {
+  border-color: #e2ebe5;
+  background: #fff;
+  box-shadow: 0 5px 16px rgb(34 66 50 / 4%);
+}
+
+.dashboard-hero {
+  border-color: #ccebdc;
+  background: linear-gradient(115deg, #e8f7ef, #fff 78%);
+}
+
+.dashboard-hero h2 {
+  color: #20352c;
+}
+
+.dashboard-hero p:not(.eyebrow) {
+  color: #5d7167;
+}
+
+.dashboard-manager .dashboard-hero,
+.dashboard-accounts .dashboard-hero,
+.dashboard-admin .dashboard-hero {
+  border-color: #dce8e2;
+  background: linear-gradient(115deg, #eef5f1, #fff 78%);
+}
+
+.dashboard-claim-list li,
+.dashboard-role-list li {
+  background: #f5f8f6;
+}
+
+.dashboard-claim-list strong,
+.dashboard-role-list span {
+  color: #354b40;
+}
+
+.dashboard-claim-list li > div span {
+  color: #71847a;
+}
+
+.claim-history {
+  border-top-color: #e4ece7;
+}
+
+.claim-history summary,
+.receipt-link {
+  color: #087c58;
+}
+
+.claim-history time,
+.claim-history li p {
+  color: #667970;
+}
+
+.claim-history li p {
+  color: #53675d;
+}
+
+.empty-state {
+  border-color: #cfddd5;
+  color: #667970;
+}
+
+.quiet-button {
+  border-color: #d5e2da;
+  color: #53675d;
+}
+
+.quiet-button:hover {
+  background: #f0f7f3;
+}
+
+@media (max-width: 640px) {
+  .portal-tabs {
+    scrollbar-color: #b9d8c8 transparent;
+  }
+}
+
+.portal-shell {
+  min-height: 100svh;
+  padding-bottom: 30px;
+  background:
+    radial-gradient(ellipse at 2% 2%, rgb(91 82 229 / 10%), transparent 34rem),
+    radial-gradient(ellipse at 100% 20%, rgb(42 156 247 / 7%), transparent 30rem),
+    #f3f5fc;
+  color: #1e2944;
+}
+
+.portal-header {
+  margin-top: 20px;
+  border: 1px solid #e6e9f4;
+  border-radius: 18px;
+  padding: 16px 21px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 8px 26px rgb(34 47 93 / 6%);
+}
+
+.brand-mark {
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(140deg, #5a55e8, #3985ef);
+  box-shadow: 0 7px 16px rgb(84 83 226 / 24%);
+  color: #fff;
+}
+
+.portal-brand h1 {
+  color: #263568;
+  font-size: 19px;
+  letter-spacing: -0.35px;
+}
+
+.portal-brand p,
+.account-summary {
+  color: #68728c;
+}
+
+.portal-tabs {
+  margin-top: 14px;
+  border: 1px solid #e6e9f4;
+  border-radius: 15px;
+  padding: 5px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 5px 18px rgb(34 47 93 / 4%);
+}
+
+.portal-tab {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 15px;
+  color: #68728c;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.portal-tab:hover,
+.portal-tab.active {
+  border: 0;
+  background: #eef0ff;
+  color: #4843c6;
+}
+
+.portal-content {
+  padding-top: 22px;
+}
+
+.portal-panel {
+  border: 1px solid #e4e8f3;
+  border-radius: 20px;
+  padding: 28px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 15px 40px rgb(34 47 93 / 7%);
+}
+
+.portal-brand h1,
+.eyebrow {
+  color: #4b49cf;
+}
+
+.section-heading h2,
+.claim-card h3,
+.admin-section h3,
+.chart-panel h3,
+.dashboard-section-heading h3,
+.dashboard-stat strong,
+.summary-card strong,
+.claim-history .history-action {
+  color: #202b49;
+}
+
+.portal-brand p,
+.section-heading p:not(.eyebrow),
+.claim-card-top p,
+.claim-note,
+.claim-history,
+.dashboard-stat span,
+.dashboard-section-heading p,
+.dashboard-empty,
+.admin-help,
+.summary-card span {
+  color: #68728c;
+}
+
+.role-pill {
+  border-color: #dce0ff;
+  background: #eef0ff;
+  color: #4b49cf;
+}
+
+.status-submitted {
+  border-color: #c9d8ff;
+  background: #edf3ff;
+  color: #315eb7;
+}
+
+.status-manager-approved,
+.status-accounts-approved {
+  border-color: #f0d9a8;
+  background: #fff7e7;
+  color: #8c6313;
+}
+
+.status-paid {
+  border-color: #bce7d4;
+  background: #e9f8f0;
+  color: #13724f;
+}
+
+.status-rejected {
+  border-color: #f2c8d0;
+  background: #fff0f3;
+  color: #b73755;
+}
+
+.portal-notice {
+  border-color: #bfccff;
+  background: #eef1ff;
+  color: #3843a0;
+}
+
+.inline-error {
+  border-color: #f1c6ce;
+  background: #fff0f2;
+  color: #a42e48;
+}
+
+.claim-form label,
+.admin-form label,
+.reject-form label,
+.report-controls label {
+  color: #35415f;
+}
+
+.claim-form input,
+.claim-form select,
+.claim-form textarea,
+.admin-form input,
+.admin-form select,
+.category-row input,
+.user-row input,
+.user-row select,
+.reject-form textarea,
+.report-controls input {
+  border-color: #d9deeb;
+  border-radius: 11px;
+  background: #fbfcff;
+  color: #1e2944;
+}
+
+.claim-form input:focus,
+.claim-form select:focus,
+.claim-form textarea:focus,
+.admin-form input:focus,
+.admin-form select:focus,
+.report-controls input:focus {
+  border-color: #6b67e8;
+  box-shadow: 0 0 0 3px rgb(91 82 229 / 14%);
+}
+
+.primary-button {
+  border: 0;
+  background: linear-gradient(110deg, #5652dc, #477bea);
+  box-shadow: 0 5px 13px rgb(82 83 218 / 19%);
+  color: #fff;
+  transition: box-shadow 150ms ease, transform 150ms ease, filter 150ms ease;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: linear-gradient(110deg, #4945cd, #386be0);
+  box-shadow: 0 8px 18px rgb(82 83 218 / 26%);
+  transform: translateY(-1px);
+}
+
+.secondary-button {
+  border-color: #dfe1ff;
+  background: #f0f1ff;
+  color: #4843c6;
+}
+
+.secondary-button:hover {
+  background: #e5e7ff;
+}
+
+.quiet-button {
+  border-color: #dce1ed;
+  background: #fff;
+  color: #53617b;
+}
+
+.quiet-button:hover {
+  background: #f2f4fa;
+}
+
+.dashboard-hero {
+  border: 0;
+  background: linear-gradient(118deg, #232c65 0%, #414bb3 55%, #5b52d8 100%);
+  box-shadow: 0 13px 28px rgb(53 61 153 / 18%);
+}
+
+.dashboard-hero h2 {
+  color: #fff;
+}
+
+.dashboard-hero .eyebrow {
+  color: #c8d0ff;
+}
+
+.dashboard-hero p:not(.eyebrow) {
+  color: #e0e5ff;
+}
+
+.dashboard-manager .dashboard-hero,
+.dashboard-accounts .dashboard-hero,
+.dashboard-admin .dashboard-hero {
+  border: 0;
+  background: linear-gradient(118deg, #232c65 0%, #414bb3 55%, #5b52d8 100%);
+}
+
+.claim-card,
+.admin-section,
+.chart-panel,
+.dashboard-stat,
+.dashboard-section,
+.summary-card {
+  border-color: #e4e8f2;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 6px 19px rgb(34 47 93 / 5%);
+}
+
+.claim-card {
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.claim-card:hover {
+  border-color: #cfd2f5;
+  box-shadow: 0 10px 24px rgb(54 61 147 / 9%);
+  transform: translateY(-1px);
+}
+
+.dashboard-claim-list li,
+.dashboard-role-list li {
+  background: #f5f6fb;
+}
+
+.dashboard-claim-list strong,
+.dashboard-role-list span {
+  color: #35415f;
+}
+
+.dashboard-claim-list li > div span,
+.user-row-identity span {
+  color: #76809a;
+}
+
+.user-row-identity {
+  color: #35415f;
+}
+
+.claim-history {
+  border-top-color: #e5e8f0;
+}
+
+.claim-history summary,
+.receipt-link {
+  color: #4c54ce;
+}
+
+.claim-history time,
+.claim-history li p,
+.empty-state {
+  color: #68728c;
+}
+
+.empty-state {
+  border-color: #dce1ed;
+}
+
+.limit-warning {
+  border-color: #efd99f;
+  background: #fff8e9;
+  color: #79550e;
+}
+
+.reject-reason {
+  border-color: #f0c5cd;
+  background: #fff1f3;
+  color: #a42e48;
+}
+
+.role-requests {
+  border-color: #efd99f;
+  background: #fff9ec;
+}
+
+.role-requests h4 {
+  color: #79550e;
+}
+
+.category-row,
+.user-row,
+.role-request-row {
+  border-top-color: #e6e9f1;
+}
+
+.chart-panel .recharts-legend-item-text,
+.chart-panel .recharts-text {
+  fill: #68728c;
+}
+
+@media (max-width: 640px) {
+  .portal-header {
+    margin-top: 12px;
+    padding: 15px;
+  }
+
+  .portal-panel {
+    padding: 20px 16px;
+  }
+
+}

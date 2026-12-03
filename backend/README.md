@@ -4,9 +4,10 @@
 
 - Employee, Manager, Accounts, and Admin roles
 - Employee claim submission with receipt images or PDFs
+- Duplicate receipt prevention per employee, including simultaneous submissions
 - Approval order: Submitted → Manager Approved → Accounts Approved → Paid
 - Rejection with a required reason and a timestamped history on every claim
-- Per-category claim limits and over-limit warnings
+- Per-category claim limits and over-limit warnings, with category activation, deactivation, and deletion
 - Monthly reports by category, employee, and department, with charts and Excel export
 - Cloudinary receipt storage for claim attachments and optional SMTP email alerts
 - Browser OCR suggestions for receipt images

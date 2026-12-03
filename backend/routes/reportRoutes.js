@@ -70,7 +70,7 @@ router.get('/monthly.xlsx', async (req, res) => {
         employee: claim.employee?.name || '',
         email: claim.employee?.email || '',
         department: claim.department || claim.employee?.department || 'General',
-        category: claim.category?.name || '',
+        category: claim.category?.name || claim.categoryName || '',
         amount: claim.amount,
         status: claim.status,
         note: claim.note,

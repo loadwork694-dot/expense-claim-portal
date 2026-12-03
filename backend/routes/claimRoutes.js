@@ -8,6 +8,7 @@ const { protect, authorize } = require('../middleware/authMiddleware');
 const { uploadReceipt } = require('../services/cloudinaryService');
 const { sendStatusChangeEmail } = require('../services/emailService');
 const { canReviewClaim, getNextStatus } = require('../domain/claimWorkflow');
+const { createReceiptFingerprint, readReceiptHash } = require('../domain/receiptFingerprint');
 const {
   maxReceiptSize,
   isSupportedReceiptType,
@@ -32,7 +33,8 @@ const submitSchema = z.object({
   date: z.coerce.date(),
   note: z.string().trim().max(500).optional().default(''),
   receiptUrl: z.string().url(),
-  receiptPublicId: z.string().min(1)
+  receiptPublicId: z.string().min(1),
+  receiptFingerprint: z.string().min(1)
 });
 
 const decisionSchema = z.object({
@@ -68,7 +70,15 @@ router.post('/receipt', authorize('Employee'), upload.single('receipt'), async (
 
   try {
     const receipt = await uploadReceipt(req.file, req.user.id);
-    return res.status(201).json(receipt);
+    return res.status(201).json({
+      ...receipt,
+      receiptFingerprint: createReceiptFingerprint(
+        req.file.buffer,
+        req.user.id,
+        receipt.publicId,
+        process.env.JWT_SECRET
+      )
+    });
   } catch (error) {
     console.error('Receipt upload failed:', error);
     return res.status(503).json({ message: error.message || 'Receipt storage is unavailable.' });
@@ -92,16 +102,27 @@ router.post('/', authorize('Employee'), async (req, res) => {
       || !data.receiptPublicId.startsWith(`expense-claims/${req.user.id}/`)) {
       return res.status(400).json({ message: 'Upload a valid receipt before submitting the claim.' });
     }
+    const receiptHash = readReceiptHash(
+      data.receiptFingerprint,
+      req.user.id,
+      data.receiptPublicId,
+      process.env.JWT_SECRET
+    );
+    if (!receiptHash) {
+      return res.status(400).json({ message: 'Upload a valid receipt before submitting the claim.' });
+    }
 
     const claim = await Claim.create({
       employee: req.user.id,
       department: req.user.department || 'General',
       category: category._id,
+      categoryName: category.name,
       amount: data.amount,
       date: data.date,
       note: data.note,
       receiptUrl: data.receiptUrl,
       receiptPublicId: data.receiptPublicId,
+      receiptHash,
       limitExceeded: data.amount > category.limitPerClaim,
       history: [{
         action: 'Submitted',
@@ -125,6 +146,9 @@ router.post('/', authorize('Employee'), async (req, res) => {
 
     return res.status(201).json({ claim: populated, notification });
   } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.receiptHash) {
+      return res.status(409).json({ message: 'This receipt has already been submitted for a claim.' });
+    }
     console.error('Claim submission failed:', error);
     return res.status(500).json({ message: 'Unable to submit the claim.' });
   }
