@@ -71,8 +71,11 @@ function Login({ onAuthenticated }) {
             {isSubmitting ? 'Signing in…' : 'Login to Continue'}
           </button>
         </form>
-        <p className="auth-switch login-switch">
+        <p className="auth-switch">
           Don&apos;t have an account? <a href="/signup">Sign up</a>
+        </p>
+        <p className="auth-switch company-login-switch">
+          Need a workspace? <a href="/company-signup">Register your company</a>
         </p>
       </section>
     </main>

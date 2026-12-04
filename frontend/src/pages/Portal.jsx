@@ -43,7 +43,7 @@ function Portal({ session, onLogout, onUserUpdate }) {
         <div className="portal-brand">
           <span className="brand-mark" aria-hidden="true">E</span>
           <div>
-            <h1>Expense Claim Portal</h1>
+            <h1>{user.companyName || 'Expense Claim Portal'}</h1>
             <p>Claims, approvals, and reimbursements in one place</p>
           </div>
         </div>
@@ -102,7 +102,13 @@ function Portal({ session, onLogout, onUserUpdate }) {
             />
           )}
           {currentPage === 'admin' && (
-            <AdminPage token={token} refreshVersion={refreshVersion} onNotice={setNotice} />
+            <AdminPage
+              token={token}
+              user={user}
+              refreshVersion={refreshVersion}
+              onNotice={setNotice}
+              onUserUpdate={onUserUpdate}
+            />
           )}
           {currentPage === 'reports' && (
             <ReportsPage token={token} refreshVersion={refreshVersion} onNotice={setNotice} />

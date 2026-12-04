@@ -18,15 +18,21 @@ const protect = async (req, res, next) => {
 
   try {
     const user = await User.findById(decoded.id)
-      .select('name email role department isActive');
+      .select('name email role department companyId isActive')
+      .populate('companyId', 'name');
     if (!user || user.isActive === false) {
       return res.status(401).json({ message: 'This account is inactive or no longer exists.' });
+    }
+    if (!user.companyId) {
+      return res.status(401).json({ message: 'This account is not linked to a company.' });
     }
     req.user = {
       id: user._id.toString(),
       role: user.role === 'Accountant' ? 'Accounts' : user.role,
       name: user.name,
       email: user.email,
+      companyId: user.companyId._id.toString(),
+      companyName: user.companyId.name,
       department: user.department || 'General'
     };
     return next();

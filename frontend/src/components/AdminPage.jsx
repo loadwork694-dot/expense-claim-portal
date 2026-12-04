@@ -3,9 +3,11 @@ import { apiRequest } from '../api.js'
 
 const roles = ['Employee', 'Manager', 'Accounts', 'Admin']
 
-function AdminPage({ token, refreshVersion, onNotice }) {
+function AdminPage({ token, user, refreshVersion, onNotice, onUserUpdate }) {
   const [users, setUsers] = useState([])
   const [categories, setCategories] = useState([])
+  const [company, setCompany] = useState({ name: '', code: '' })
+  const [companyName, setCompanyName] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [passwordResets, setPasswordResets] = useState({})
@@ -14,9 +16,10 @@ function AdminPage({ token, refreshVersion, onNotice }) {
   const activeManager = users.find((user) => user.role === 'Manager' && user.isActive)
 
   const loadAdminData = useCallback(async () => {
-    const [userRows, categoryRows] = await Promise.all([
+    const [userRows, categoryRows, companyDetails] = await Promise.all([
       apiRequest('/admin/users', { token }),
-      apiRequest('/categories', { token })
+      apiRequest('/categories', { token }),
+      apiRequest('/company/me', { token })
     ])
     categoryBaseline.current = new Map(categoryRows.map((category) => [
       category._id,
@@ -24,14 +27,17 @@ function AdminPage({ token, refreshVersion, onNotice }) {
     ]))
     setUsers(userRows)
     setCategories(categoryRows)
+    setCompany(companyDetails)
+    setCompanyName(companyDetails.name)
   }, [token])
 
   useEffect(() => {
     let active = true
     Promise.all([
       apiRequest('/admin/users', { token }),
-      apiRequest('/categories', { token })
-    ]).then(([userRows, categoryRows]) => {
+      apiRequest('/categories', { token }),
+      apiRequest('/company/me', { token })
+    ]).then(([userRows, categoryRows, companyDetails]) => {
       if (active) {
         categoryBaseline.current = new Map(categoryRows.map((category) => [
           category._id,
@@ -39,12 +45,35 @@ function AdminPage({ token, refreshVersion, onNotice }) {
         ]))
         setUsers(userRows)
         setCategories(categoryRows)
+        setCompany(companyDetails)
+        setCompanyName(companyDetails.name)
       }
     }).catch((requestError) => {
       if (active) setError(requestError.message)
     })
     return () => { active = false }
   }, [token, refreshVersion])
+
+  const updateCompany = async (event) => {
+    event.preventDefault()
+    setError('')
+    setSaving(true)
+    try {
+      const updated = await apiRequest('/company/me', {
+        token,
+        method: 'PATCH',
+        body: { name: companyName }
+      })
+      setCompany(updated)
+      setCompanyName(updated.name)
+      onUserUpdate({ ...user, companyName: updated.name })
+      onNotice('Company name updated.')
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const createCategory = async (event) => {
     event.preventDefault()
@@ -224,6 +253,31 @@ function AdminPage({ token, refreshVersion, onNotice }) {
         </div>
       </div>
       {error && <p className="inline-error" role="alert">{error}</p>}
+
+      <section className="admin-section company-settings-section">
+        <h3>Company workspace</h3>
+        <p className="admin-help">This company name appears in the workspace and new invoices.</p>
+        <form className="admin-form company-settings-form" onSubmit={updateCompany}>
+          <label>
+            Company name
+            <input
+              value={companyName}
+              onChange={(event) => setCompanyName(event.target.value)}
+              minLength="2"
+              maxLength="120"
+              required
+            />
+          </label>
+          <div className="company-code">
+            <span>Staff signup code</span>
+            <strong>{company.code || 'Loading…'}</strong>
+            <small>Share this code with staff. Their account requests still need your approval.</small>
+          </div>
+          <button type="submit" className="primary-button" disabled={saving || !companyName.trim()}>
+            Save company name
+          </button>
+        </form>
+      </section>
 
       <div className="admin-grid">
         <section className="admin-section">

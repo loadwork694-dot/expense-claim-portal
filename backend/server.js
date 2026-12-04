@@ -6,6 +6,10 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const Category = require('./models/Category');
 const User = require('./models/User');
+const {
+  migrateLegacyCompanyData,
+  ensureTenantCategoryIndex
+} = require('./services/companyService');
 
 dotenv.config({ path: path.join(__dirname, '.env') });
 
@@ -23,6 +27,7 @@ app.use(cors({
 
 // Routes
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/company', require('./routes/companyRoutes'));
 app.use('/api/profile', require('./routes/profileRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api/claims', require('./routes/claimRoutes'));
@@ -40,19 +45,11 @@ if (!process.env.JWT_SECRET) {
 
 mongoose.connect(MONGO_URI)
   .then(async () => {
-    const starterCategories = [
-      { name: 'Fuel', limitPerClaim: 5000 },
-      { name: 'Travel', limitPerClaim: 10000 },
-      { name: 'Meals', limitPerClaim: 2500 },
-      { name: 'Petty Cash', limitPerClaim: 5000 }
-    ];
-    for (const category of starterCategories) {
-      await Category.updateOne(
-        { name: category.name },
-        { $setOnInsert: { ...category, isActive: true } },
-        { upsert: true }
-      );
-    }
+    const bootstrapAdminConfigured = Boolean(
+      process.env.ADMIN_NAME && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD
+    );
+    const legacyCompany = await migrateLegacyCompanyData(bootstrapAdminConfigured);
+    await ensureTenantCategoryIndex();
     await Category.updateMany(
       { isActive: { $exists: false } },
       { $set: { isActive: true } }
@@ -70,16 +67,21 @@ mongoose.connect(MONGO_URI)
       { $set: { role: 'Accounts' } }
     );
     await User.collection.updateMany(
-      { $or: [{ requestedRole: { $exists: true } }, { manager: { $exists: true } }] },
-      { $unset: { requestedRole: 1, manager: 1 } }
+      { manager: { $exists: true } },
+      { $unset: { manager: 1 } }
     );
 
     const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
-    if (ADMIN_NAME && ADMIN_EMAIL && ADMIN_PASSWORD) {
+    if (bootstrapAdminConfigured && legacyCompany) {
       const email = ADMIN_EMAIL.trim().toLowerCase();
-      const existingAdmin = await User.findOne({ email });
+      const existingAdmin = await User.findOne({ email, companyId: legacyCompany._id });
       if (!existingAdmin) {
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+          throw new Error('ADMIN_EMAIL already belongs to a different company.');
+        }
         await User.create({
+          companyId: legacyCompany._id,
           name: ADMIN_NAME,
           email,
           password: await bcrypt.hash(ADMIN_PASSWORD, 10),
@@ -88,8 +90,8 @@ mongoose.connect(MONGO_URI)
         });
         console.log('Initial admin account created from environment configuration');
       }
-    } else if (!(await User.exists({ role: 'Admin' }))) {
-      console.warn('No administrator account exists. Set ADMIN_NAME, ADMIN_EMAIL, and ADMIN_PASSWORD to bootstrap one.');
+    } else if (!(await User.exists({ role: 'Admin', isActive: true }))) {
+      console.warn('No active company Admin exists. Register a company at /company-signup.');
     }
 
     console.log('✅ Connected to MongoDB successfully');

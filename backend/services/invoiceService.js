@@ -16,7 +16,7 @@ exports.createInvoiceAttachment = (claim) => new Promise((resolve, reject) => {
     });
   });
 
-  const brand = process.env.INVOICE_COMPANY_NAME || 'Expense Claim Portal';
+  const brand = claim.companyName || process.env.INVOICE_COMPANY_NAME || 'Expense Claim Portal';
   const categoryName = claim.category?.name || claim.categoryName || 'Expense';
   const employeeName = claim.employee?.name || 'Employee';
   const status = claim.status === 'Paid' ? 'PAID' : 'PENDING REIMBURSEMENT';

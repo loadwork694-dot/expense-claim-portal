@@ -648,6 +648,31 @@
   line-height: 1.5;
 }
 
+.company-settings-section {
+  margin-bottom: 18px;
+}
+
+.company-settings-form {
+  align-items: end;
+}
+
+.company-code {
+  display: grid;
+  gap: 5px;
+  color: #a8b8b0;
+  font-size: 12px;
+}
+
+.company-code strong {
+  color: #5bdcb2;
+  font-size: 17px;
+  letter-spacing: 1.5px;
+}
+
+.company-code small {
+  line-height: 1.4;
+}
+
 .category-create-form {
   grid-template-columns: 1fr 1fr auto;
   align-items: end;

@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { z } = require('zod');
 const { sendPasswordResetEmail } = require('../services/emailService');
+const Company = require('../models/Company');
 
 const credentialsSchema = z.object({
   email: z.string().trim().email('Enter a valid email address').transform((email) => email.toLowerCase()),
@@ -13,10 +14,11 @@ const credentialsSchema = z.object({
 const registerSchema = credentialsSchema.extend({
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  role: z.enum(['Employee', 'Manager', 'Accounts', 'Admin']).optional().default('Employee')
+  companyCode: z.string().trim().min(6).max(24).transform((code) => code.toUpperCase()),
+  role: z.enum(['Employee', 'Manager', 'Accounts']).optional().default('Employee')
 });
 
-const createAuthResponse = (user) => {
+const createAuthResponse = (user, company) => {
   const role = user.role === 'Accountant' ? 'Accounts' : user.role;
   const token = jwt.sign(
     {
@@ -36,6 +38,8 @@ const createAuthResponse = (user) => {
       name: user.name,
       email: user.email,
       role,
+      companyId: company._id,
+      companyName: company.name,
       department: user.department || 'General',
       isActive: user.isActive !== false
     }
@@ -49,7 +53,11 @@ exports.register = async (req, res) => {
   }
 
   try {
-    const { name, email, password, role } = validation.data;
+    const { name, email, password, role, companyCode } = validation.data;
+    const company = await Company.findOne({ code: companyCode });
+    if (!company) {
+      return res.status(400).json({ message: 'Enter a valid company code from your company Admin.' });
+    }
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(409).json({ message: 'An account with this email already exists.' });
@@ -60,6 +68,7 @@ exports.register = async (req, res) => {
       name,
       email,
       password: hashedPassword,
+      companyId: company._id,
       department: 'General',
       role: 'Employee',
       requestedRole: role,
@@ -67,7 +76,7 @@ exports.register = async (req, res) => {
     });
 
     return res.status(202).json({
-      message: 'Your signup request has been sent to an Admin. You can log in after it is approved.'
+      message: `Your signup request has been sent to ${company.name}'s Admin. You can log in after it is approved.`
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -91,16 +100,22 @@ exports.login = async (req, res) => {
     if (!user || user.isActive === false || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
+    const company = await Company.findById(user.companyId);
+    if (!company) {
+      return res.status(401).json({ message: 'This account is not linked to an active company.' });
+    }
 
     return res.status(200).json({
       message: 'Login successful.',
-      ...createAuthResponse(user)
+      ...createAuthResponse(user, company)
     });
   } catch (error) {
     console.error('Login failed:', error);
     return res.status(500).json({ message: 'Unable to log in right now.' });
   }
 };
+
+exports.createAuthResponse = createAuthResponse;
 
 exports.requestPasswordReset = async (req, res) => {
   const parsed = z.object({

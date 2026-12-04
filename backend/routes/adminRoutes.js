@@ -20,8 +20,8 @@ const updateUserSchema = z.object({
 
 router.use(protect, authorize('Admin'));
 
-router.get('/users', async (_req, res) => {
-  const users = await User.find()
+router.get('/users', async (req, res) => {
+  const users = await User.find({ companyId: req.user.companyId })
     .select('-password')
     .sort({ name: 1 });
   return res.json(users);
@@ -44,7 +44,10 @@ router.patch('/users/:id', async (req, res) => {
   }
 
   try {
-    const existingUser = await User.findById(req.params.id);
+    const existingUser = await User.findOne({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    });
     if (!existingUser) {
       return res.status(404).json({ message: 'User not found.' });
     }
@@ -53,6 +56,7 @@ router.patch('/users/:id', async (req, res) => {
     if (effectiveRole === 'Manager' && willBeActive) {
       const anotherActiveManager = await User.exists({
         _id: { $ne: existingUser._id },
+        companyId: req.user.companyId,
         role: 'Manager',
         isActive: true
       });
@@ -64,7 +68,10 @@ router.patch('/users/:id', async (req, res) => {
       data.password = await bcrypt.hash(data.password, 10);
     }
 
-    const user = await User.findByIdAndUpdate(req.params.id, data, {
+    const user = await User.findOneAndUpdate({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    }, data, {
       new: true,
       runValidators: true
     }).select('-password');
@@ -87,12 +94,16 @@ router.post('/users/:id/approve-role', async (req, res) => {
   }
 
   try {
-    const user = await User.findById(req.params.id);
+    const user = await User.findOne({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    });
     if (!user || !user.requestedRole) {
       return res.status(404).json({ message: 'Role request not found.' });
     }
     if (user.requestedRole === 'Manager' && await User.exists({
       _id: { $ne: user._id },
+      companyId: req.user.companyId,
       role: 'Manager',
       isActive: true
     })) {
@@ -127,13 +138,16 @@ router.post('/users/:id/reject-role', async (req, res) => {
   }
 
   try {
-    const user = await User.findById(req.params.id);
+    const user = await User.findOne({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    });
     if (!user || !user.requestedRole) {
       return res.status(404).json({ message: 'Role request not found.' });
     }
 
     const { name, email, requestedRole } = user;
-    await User.findByIdAndDelete(user._id);
+    await User.deleteOne({ _id: user._id, companyId: req.user.companyId });
     let notification = { sent: true };
     try {
       await sendSignupDecisionEmail({ name, email }, false, requestedRole);
@@ -158,7 +172,10 @@ router.delete('/users/:id', async (req, res) => {
   }
 
   try {
-    const user = await User.findById(req.params.id);
+    const user = await User.findOne({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    });
     if (!user) {
       return res.status(404).json({ message: 'User not found.' });
     }
@@ -166,6 +183,7 @@ router.delete('/users/:id', async (req, res) => {
     if (user.role === 'Manager' && user.isActive) {
       const activeManagerExists = await User.exists({
         _id: { $ne: user._id },
+        companyId: req.user.companyId,
         role: 'Manager',
         isActive: true
       });
@@ -175,10 +193,10 @@ router.delete('/users/:id', async (req, res) => {
     }
 
     if (user.role === 'Employee') {
-      await Claim.deleteMany({ employee: user._id });
+      await Claim.deleteMany({ companyId: req.user.companyId, employee: user._id });
     }
 
-    await User.findByIdAndDelete(req.params.id);
+    await User.deleteOne({ _id: req.params.id, companyId: req.user.companyId });
     return res.json({ message: `${user.name} was deleted successfully.` });
   } catch (error) {
     console.error('User deletion failed:', error);

@@ -1,6 +1,7 @@
 const Claim = require('../models/Claim');
+const Company = require('../models/Company');
 
-exports.buildMonthlyReport = async (month) => {
+exports.buildMonthlyReport = async (month, companyId) => {
   if (typeof month !== 'string' || !/^\d{4}-\d{2}$/.test(month)) {
     const error = new Error('Provide a month in YYYY-MM format.');
     error.status = 400;
@@ -14,7 +15,13 @@ exports.buildMonthlyReport = async (month) => {
   }
   const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
 
-  const claims = await Claim.find({ date: { $gte: start, $lt: end } })
+  const company = await Company.findById(companyId).select('name');
+  if (!company) {
+    const error = new Error('Company not found.');
+    error.status = 404;
+    throw error;
+  }
+  const claims = await Claim.find({ companyId, date: { $gte: start, $lt: end } })
     .populate('employee', 'name email department')
     .populate('category', 'name')
     .sort({ date: 1 });
@@ -54,6 +61,7 @@ exports.buildMonthlyReport = async (month) => {
 
   return {
     month,
+    companyName: company.name,
     claimCount: claims.length,
     totalAmount: Number(totalAmount.toFixed(2)),
     paidAmount: Number(paidAmount.toFixed(2)),

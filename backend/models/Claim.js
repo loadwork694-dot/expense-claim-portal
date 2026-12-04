@@ -18,6 +18,13 @@ const historySchema = new mongoose.Schema({
 }, { _id: false });
 
 const claimSchema = new mongoose.Schema({
+  companyId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Company',
+    required: true,
+    index: true
+  },
+  companyName: { type: String, required: true, trim: true },
   employee: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

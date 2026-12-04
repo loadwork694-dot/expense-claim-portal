@@ -15,7 +15,10 @@ const categorySchema = z.object({
 router.use(protect);
 
 router.get('/', async (req, res) => {
-  const filter = req.user.role === 'Admin' ? {} : { isActive: true };
+  const filter = {
+    companyId: req.user.companyId,
+    ...(req.user.role === 'Admin' ? {} : { isActive: true })
+  };
   const categories = await Category.find(filter).sort({ name: 1 });
   return res.json(categories);
 });
@@ -26,7 +29,10 @@ router.post('/', authorize('Admin'), async (req, res) => {
     return res.status(400).json({ message: parsed.error.issues[0].message });
   }
   try {
-    const category = await Category.create(parsed.data);
+    const category = await Category.create({
+      ...parsed.data,
+      companyId: req.user.companyId
+    });
     return res.status(201).json(category);
   } catch (error) {
     if (error.code === 11000) {
@@ -46,7 +52,10 @@ router.patch('/:id', authorize('Admin'), async (req, res) => {
     return res.status(400).json({ message: parsed.success ? 'Provide a category name or limit.' : parsed.error.issues[0].message });
   }
   try {
-    const category = await Category.findByIdAndUpdate(req.params.id, parsed.data, {
+    const category = await Category.findOneAndUpdate({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    }, parsed.data, {
       new: true,
       runValidators: true
     });
@@ -68,13 +77,20 @@ router.delete('/:id', authorize('Admin'), async (req, res) => {
     return res.status(400).json({ message: 'Invalid category ID.' });
   }
   try {
-    const category = await Category.findById(req.params.id);
+    const category = await Category.findOne({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    });
     if (!category) {
       return res.status(404).json({ message: 'Category not found.' });
     }
 
     await Claim.updateMany(
-      { category: category._id, categoryName: { $exists: false } },
+      {
+        companyId: req.user.companyId,
+        category: category._id,
+        categoryName: { $exists: false }
+      },
       { $set: { categoryName: category.name } }
     );
     await Category.findByIdAndDelete(category._id);

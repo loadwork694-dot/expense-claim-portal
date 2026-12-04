@@ -9,11 +9,11 @@ router.use(protect, authorize('Accounts', 'Admin'));
 
 router.get('/monthly', async (req, res) => {
   try {
-    const report = await buildMonthlyReport(req.query.month);
+    const report = await buildMonthlyReport(req.query.month, req.user.companyId);
     return res.json(report);
   } catch (error) {
-    if (error.status === 400) {
-      return res.status(400).json({ message: error.message });
+    if (error.status === 400 || error.status === 404) {
+      return res.status(error.status).json({ message: error.message });
     }
     console.error('Monthly report failed:', error);
     return res.status(500).json({ message: 'Unable to create the monthly report.' });
@@ -22,14 +22,14 @@ router.get('/monthly', async (req, res) => {
 
 router.get('/monthly.xlsx', async (req, res) => {
   try {
-    const report = await buildMonthlyReport(req.query.month);
+    const report = await buildMonthlyReport(req.query.month, req.user.companyId);
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'Expense Claim Portal';
+    workbook.creator = report.companyName;
     workbook.created = new Date();
 
     const summary = workbook.addWorksheet('Monthly Summary');
     summary.addRows([
-      ['Expense Claim Portal', `Monthly report: ${report.month}`],
+      [report.companyName, `Monthly report: ${report.month}`],
       ['Claims', report.claimCount],
       ['Total claimed (Rs)', report.totalAmount],
       ['Paid (Rs)', report.paidAmount],
@@ -84,8 +84,8 @@ router.get('/monthly.xlsx', async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="expense-report-${report.month}.xlsx"`);
     return res.status(200).send(buffer);
   } catch (error) {
-    if (error.status === 400) {
-      return res.status(400).json({ message: error.message });
+    if (error.status === 400 || error.status === 404) {
+      return res.status(error.status).json({ message: error.message });
     }
     console.error('Excel report export failed:', error);
     return res.status(500).json({ message: 'Unable to export the monthly report.' });

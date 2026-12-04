@@ -12,6 +12,7 @@ const { sendStatusChangeEmail } = require('../services/emailService');
 const { createInvoiceAttachment } = require('../services/invoiceService');
 const { decryptBankDetails } = require('../services/bankDetailsService');
 const { canReviewClaim, getNextStatus } = require('../domain/claimWorkflow');
+const { claimAccessFilter } = require('../domain/companyAccess');
 const { createReceiptFingerprint, readReceiptHash } = require('../domain/receiptFingerprint');
 const {
   maxReceiptSize,
@@ -47,13 +48,6 @@ const decisionSchema = z.object({
   comment: z.string().trim().max(500).optional().default(''),
   reason: z.string().trim().max(500).optional().default('')
 });
-
-function claimAccessFilter(user) {
-  if (user.role === 'Employee') {
-    return { employee: user.id };
-  }
-  return {};
-}
 
 function populateClaim(query) {
   return query
@@ -104,7 +98,11 @@ router.post('/', authorize('Employee'), async (req, res) => {
 
   try {
     const data = parsed.data;
-    const category = await Category.findOne({ _id: data.category, isActive: true });
+    const category = await Category.findOne({
+      _id: data.category,
+      companyId: req.user.companyId,
+      isActive: true
+    });
     if (!category) {
       return res.status(400).json({ message: 'Select an active category.' });
     }
@@ -128,6 +126,8 @@ router.post('/', authorize('Employee'), async (req, res) => {
     }
 
     const claim = await Claim.create({
+      companyId: req.user.companyId,
+      companyName: req.user.companyName,
       employee: req.user.id,
       department: req.user.department || 'General',
       category: category._id,
@@ -186,7 +186,10 @@ router.get('/:id', authorize('Employee', 'Manager', 'Accounts', 'Admin'), async 
     return res.status(400).json({ message: 'Invalid claim ID.' });
   }
   try {
-    const claim = await populateClaim(Claim.findById(req.params.id));
+    const claim = await populateClaim(Claim.findOne({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    }));
     if (!claim) {
       return res.status(404).json({ message: 'Claim not found.' });
     }
@@ -205,7 +208,10 @@ router.get('/:id/payment-details', authorize('Accounts'), async (req, res) => {
     return res.status(400).json({ message: 'Invalid claim ID.' });
   }
   try {
-    const claim = await Claim.findById(req.params.id);
+    const claim = await Claim.findOne({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    });
     if (!claim) {
       return res.status(404).json({ message: 'Claim not found.' });
     }
@@ -230,7 +236,10 @@ router.get('/:id/payment-details', authorize('Accounts'), async (req, res) => {
       sender.name && sender.bankName && (sender.accountNumber || sender.iban)
     );
 
-    const employee = await User.findById(claim.employee).select('+bankDetailsEncrypted');
+    const employee = await User.findOne({
+      _id: claim.employee,
+      companyId: req.user.companyId
+    }).select('+bankDetailsEncrypted');
     if (!employee?.bankDetailsEncrypted) {
       return res.status(409).json({ message: 'The employee must add payout details before payment can be recorded.' });
     }
@@ -258,7 +267,10 @@ router.post('/:id/transition', authorize('Manager', 'Accounts'), async (req, res
     return res.status(400).json({ message: parsed.error.issues[0].message });
   }
   try {
-    const claim = await Claim.findById(req.params.id).populate('employee', 'name email department');
+    const claim = await Claim.findOne({
+      _id: req.params.id,
+      companyId: req.user.companyId
+    }).populate('employee', 'name email department');
     if (!claim) {
       return res.status(404).json({ message: 'Claim not found.' });
     }
@@ -285,7 +297,11 @@ router.post('/:id/transition', authorize('Manager', 'Accounts'), async (req, res
     }
 
     const updated = await Claim.findOneAndUpdate(
-      { _id: claim._id, status: claim.status },
+      {
+        _id: claim._id,
+        companyId: req.user.companyId,
+        status: claim.status
+      },
       {
         $set: {
           status: nextStatus,

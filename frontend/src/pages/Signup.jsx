@@ -4,6 +4,7 @@ import { sendAuthRequest } from './authApi.js'
 function Signup({ onAuthenticated }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [companyCode, setCompanyCode] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [role, setRole] = useState('Employee')
@@ -24,7 +25,7 @@ function Signup({ onAuthenticated }) {
     try {
       const result = await sendAuthRequest(
         '/auth/register',
-        { name, email, password, role },
+        { name, email, password, role, companyCode },
         { allowMessageOnly: true }
       )
       if (result.token && result.user) {
@@ -69,6 +70,17 @@ function Signup({ onAuthenticated }) {
             onChange={(event) => setEmail(event.target.value)}
             required
           />
+          <label htmlFor="signup-company-code">Company code</label>
+          <input
+            id="signup-company-code"
+            name="companyCode"
+            type="text"
+            autoComplete="off"
+            value={companyCode}
+            onChange={(event) => setCompanyCode(event.target.value.toUpperCase())}
+            required
+          />
+          <p className="auth-help">Ask your company Admin for its signup code.</p>
           <label htmlFor="signup-role">Role</label>
           <select
             id="signup-role"
@@ -79,7 +91,6 @@ function Signup({ onAuthenticated }) {
             <option value="Employee">Employee</option>
             <option value="Manager">Manager</option>
             <option value="Accounts">Accountant (Accounts)</option>
-            <option value="Admin">Admin</option>
           </select>
           <p className="auth-help">Every signup needs Admin approval before you can sign in.</p>
           <label htmlFor="signup-password">Password</label>
@@ -109,6 +120,9 @@ function Signup({ onAuthenticated }) {
         </form>
         <p className="auth-switch">
           Already have an account? <a href="/login">Log in</a>
+        </p>
+        <p className="auth-switch">
+          Registering a company? <a href="/company-signup">Create a company</a>
         </p>
       </section>
     </main>
